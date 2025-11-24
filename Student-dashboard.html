@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Smart School Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  /* ------------------------------
+   GLOBAL RESPONSIVENESS
+------------------------------ */
+* {
+  box-sizing: border-box;
+}
+
+/* Make layout responsive */
+.container {
+  width: 100%;
+  max-width: 1100px;
+  margin: auto;
+  padding: 15px;
+}
+
+/* Responsive grid for sections */
+.grid {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+
+/* Cards */
+.card {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+}
+
+/* Responsive tables */
+table {
+  width: 100%;
+  overflow-x: auto;
+  display: block;
+}
+
+/* Inputs and buttons */
+input, select, button {
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 10px;
+  border-radius: 6px;
+}
+
+/* Charts */
+canvas {
+  width: 100% !important;
+  height: auto !important;
+}
+
+/* ------------------------------
+   MOBILE OPTIMIZATION
+------------------------------ */
+@media (max-width: 600px) {
+  h1, h2, h3 {
+    font-size: 18px;
+  }
+
+  .card {
+    padding: 15px;
+  }
+
+  button {
+    font-size: 15px;
+  }
+
+  .actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+
+:root{
+  --bg-dark:#0f1724; --card-dark:#0b1220; --muted-dark:#9aa7bf; --accent-dark:#06b6d4; --green-dark:#10b981; --red-dark:#ef4444;
+  --bg-light:#f8fafc; --card-light:#ffffff; --muted-light:#64748b; --accent-light:#0284c7; --green-light:#16a34a; --red-light:#dc2626;
+  --radius:12px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial; transition: all 0.3s;
+}
+body{margin:0;background:var(--bg-dark);color:#e6eef8;transition: all 0.3s;}
+body.light{background:var(--bg-light); color:#1e293b;}
+.app{max-width:1100px;margin:24px auto;padding:20px;display:grid;gap:18px;}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;}
+.card{background:var(--card-dark);border-radius:var(--radius);padding:16px;box-shadow:0 6px 16px rgba(2,6,23,0.6);transition: all 0.3s;}
+body.light .card{background:var(--card-light);}
+.form input, .form select{padding:8px;border-radius:6px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit; transition: all 0.3s;}
+body.light .form input, body.light .form select{border:1px solid #cbd5e1;background:#f1f5f9;color:#1e293b;}
+.btn{padding:8px 12px;border:none;border-radius:6px;background:var(--accent-dark);color:#012;cursor:pointer; transition: all 0.3s;}
+body.light .btn{background:var(--accent-light);color:#fff;}
+.history{max-height:300px;overflow:auto;margin-top:12px;}
+.tx{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:8px;margin-bottom:6px;background:rgba(255,255,255,0.02);}
+body.light .tx{background:rgba(0,0,0,0.03); color:#1e293b;}
+canvas{background:transparent;border-radius:8px;padding:8px;}
+.toggle-btn{padding:6px 10px;border:none;border-radius:6px;background:var(--accent-dark);color:#012;cursor:pointer;}
+body.light .toggle-btn{background:var(--accent-light);color:#fff;}
+@media(max-width:900px){.app{padding:12px} header{flex-direction:column;align-items:flex-start;gap:12px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Smart School Dashboard</h1>
+    <div>
+      <select id="systemSwitcher" style="padding:6px 10px;border-radius:6px;">
+        <option value="secondary">Secondary School</option>
+        <option value="tertiary">Tertiary Institution</option>
+      </select>
+      <button class="toggle-btn" id="themeToggle">Toggle Light/Dark Mode</button>
+    </div>
+  </header>
+
+  <!-- Students -->
+  <section class="card">
+    <h2>Add Student</h2>
+    <div class="form" style="display:flex;gap:8px;flex-wrap:wrap">
+      <input id="studentName" placeholder="Full Name"/>
+      <input id="studentAge" type="number" placeholder="Age"/>
+      <select id="studentClass"></select>
+      <button id="addStudentBtn" class="btn">Add</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Student List</h2>
+    <input id="searchStudent" placeholder="Search by name or class" style="width:100%;padding:8px;margin-bottom:8px;border-radius:6px;"/>
+    <div class="history" id="studentList"></div>
+  </section>
+
+  <!-- Dashboard -->
+  <section class="card">
+    <h2>Dashboard</h2>
+    <canvas id="studentChart" height="220"></canvas>
+  </section>
+
+  <!-- Teachers -->
+  <section class="card">
+    <h2>Add Teacher</h2>
+    <div class="form" style="display:flex;gap:8px;flex-wrap:wrap">
+      <input id="teacherName" placeholder="Full Name"/>
+      <input id="teacherSubject" placeholder="Subject"/>
+      <select id="teacherClass"></select>
+      <button id="addTeacherBtn" class="btn">Add</button>
+    </div>
+    <div class="history" id="teacherList"></div>
+  </section>
+
+  <!-- Courses -->
+  <section class="card">
+    <h2>Add Course</h2>
+    <div class="form" style="display:flex;gap:8px;flex-wrap:wrap">
+      <input id="courseName" placeholder="Course Name"/>
+      <select id="courseTeacher"></select>
+      <select id="courseClass"></select>
+      <button id="addCourseBtn" class="btn">Add</button>
+    </div>
+    <div class="history" id="courseList"></div>
+  </section>
+
+  <!-- Attendance -->
+  <section class="card">
+    <h2>Attendance</h2>
+    <div class="form" style="display:flex;gap:8px;flex-wrap:wrap">
+      <select id="attendanceClass"></select>
+      <input type="date" id="attendanceDate"/>
+      <button id="loadAttendance" class="btn">Load Students</button>
+    </div>
+    <div class="history" id="attendanceList"></div>
+  </section>
+
+  <!-- Grades -->
+  <section class="card">
+    <h2>Grades</h2>
+    <div class="form" style="display:flex;gap:8px;flex-wrap:wrap">
+      <select id="gradeStudent"></select>
+      <select id="gradeCourse"></select>
+      <input type="number" id="gradeScore" placeholder="Score"/>
+      <button id="addGradeBtn" class="btn">Add Grade</button>
+    </div>
+    <div class="history" id="gradesList"></div>
+  </section>
+  <section class="card">
+  <h2>Attendance Analytics</h2>
+  <select id="analyticsClass">
+    <option value="">Select Class</option>
+    <option value="JSS 1">JSS 1</option>
+    <option value="JSS 2">JSS 2</option>
+    <option value="JSS 3">JSS 3</option>
+    <option value="SS 1">SS 1</option>
+    <option value="SS 2">SS 2</option>
+    <option value="SS 3">SS 3</option>
+  </select>
+  <button id="loadAnalytics" class="btn">Load Analytics</button>
+  <div class="history" id="attendanceAnalyticsList"></div>
+  <canvas id="attendanceChart" height="220" style="margin-top:12px"></canvas>
+</section>
+<section class="card">
+  <h2>Grades Analytics</h2>
+  <select id="gradesAnalyticsClass">
+    <option value="">Select Class</option>
+    <option value="JSS 1">JSS 1</option>
+    <option value="JSS 2">JSS 2</option>
+    <option value="JSS 3">JSS 3</option>
+    <option value="SS 1">SS 1</option>
+    <option value="SS 2">SS 2</option>
+    <option value="SS 3">SS 3</option>
+  </select>
+  <button id="loadGradesAnalytics" class="btn">Load Analytics</button>
+  <div class="history" id="gradesAnalyticsList"></div>
+  <canvas id="gradesChart" height="220" style="margin-top:12px"></canvas>
+</section>
+
+
+</div>
+
+<script>
+const STORAGE_KEY = 'school_dashboard_v3';
+let state = { students: [], teachers: [], courses: [], attendance: [], grades: [] };
+
+const schoolSystems = {
+  secondary: ['JSS 1','JSS 2','JSS 3','SS 1','SS 2','SS 3'],
+  tertiary: ['100 Level','200 Level','300 Level','400 Level','500 Level','600 Level']
+};
+let currentSystem = 'secondary';
+
+const studentName = document.getElementById('studentName');
+const studentAge = document.getElementById('studentAge');
+const studentClass = document.getElementById('studentClass');
+const addStudentBtn = document.getElementById('addStudentBtn');
+const studentList = document.getElementById('studentList');
+const searchStudent = document.getElementById('searchStudent');
+const studentChartCtx = document.getElementById('studentChart').getContext('2d');
+let studentChart;
+
+const teacherName = document.getElementById('teacherName');
+const teacherSubject = document.getElementById('teacherSubject');
+const teacherClass = document.getElementById('teacherClass');
+const addTeacherBtn = document.getElementById('addTeacherBtn');
+const teacherList = document.getElementById('teacherList');
+
+const courseName = document.getElementById('courseName');
+const courseTeacher = document.getElementById('courseTeacher');
+const courseClass = document.getElementById('courseClass');
+const addCourseBtn = document.getElementById('addCourseBtn');
+const courseList = document.getElementById('courseList');
+
+const attendanceClass = document.getElementById('attendanceClass');
+const attendanceDate = document.getElementById('attendanceDate');
+const loadAttendance = document.getElementById('loadAttendance');
+const attendanceList = document.getElementById('attendanceList');
+
+const gradeStudent = document.getElementById('gradeStudent');
+const gradeCourse = document.getElementById('gradeCourse');
+const gradeScore = document.getElementById('gradeScore');
+const addGradeBtn = document.getElementById('addGradeBtn');
+const gradesList = document.getElementById('gradesList');
+
+const themeToggle = document.getElementById('themeToggle');
+const systemSwitcher = document.getElementById('systemSwitcher');
+
+// ====== Functions ======
+
+// Class dropdowns
+function populateClassDropdowns() {
+  const classOptions = schoolSystems[currentSystem].map(c=>`<option value="${c}">${c}</option>`).join('');
+  [studentClass, teacherClass, courseClass, attendanceClass].forEach(sel=>sel.innerHTML=classOptions);
+  renderAll();
+}
+
+// Load / Save
+function load(){ const raw=localStorage.getItem(STORAGE_KEY); if(raw) state=JSON.parse(raw); populateClassDropdowns(); renderAll(); }
+function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+// Students
+function addStudent(){ 
+  const name=studentName.value.trim(), age=Number(studentAge.value), sClass=studentClass.value;
+  if(!name||!age){alert('Enter valid name and age'); return;}
+  state.students.push({id:Date.now(), name, age, class:sClass});
+  studentName.value=''; studentAge.value=''; save(); renderAll(); populateGradeDropdowns();
+}
+function removeStudent(id){ if(!confirm('Delete student?')) return; state.students=state.students.filter(s=>s.id!==id); save(); renderAll(); populateGradeDropdowns(); }
+function renderStudents(){
+  const q=searchStudent.value.trim().toLowerCase();
+  const items=state.students.filter(s=>s.name.toLowerCase().includes(q)||s.class.toLowerCase().includes(q));
+  studentList.innerHTML=items.length===0?'<div style="color:var(--muted-dark)">No students</div>':'';
+  items.forEach(s=>{
+    const div=document.createElement('div'); div.className='tx';
+    div.innerHTML=`<div><strong>${s.name}</strong> • ${s.class} • Age: ${s.age}</div>
+                   <div><button style="background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted-dark);cursor:pointer" onclick="removeStudent(${s.id})">Delete</button></div>`;
+    studentList.appendChild(div);
+  });
+}
+
+// Teachers
+function addTeacher(){ 
+  const name=teacherName.value.trim(), subject=teacherSubject.value.trim(), sClass=teacherClass.value;
+  if(!name||!subject){alert('Enter valid teacher name and subject'); return;}
+  state.teachers.push({id:Date.now(), name, subject, class:sClass}); teacherName.value=''; teacherSubject.value=''; save(); renderAll(); populateTeacherDropdown(); populateGradeDropdowns();
+}
+function removeTeacher(id){ if(!confirm('Delete teacher?')) return; state.teachers=state.teachers.filter(t=>t.id!==id); save(); renderAll(); populateTeacherDropdown(); populateGradeDropdowns(); }
+function renderTeachers(){
+  teacherList.innerHTML=state.teachers.length===0?'<div style="color:var(--muted-dark)">No teachers</div>':'';
+  state.teachers.forEach(t=>{
+    const div=document.createElement('div'); div.className='tx';
+    div.innerHTML=`<div><strong>${t.name}</strong> • ${t.subject} • ${t.class}</div>
+                   <div><button style="background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted-dark);cursor:pointer" onclick="removeTeacher(${t.id})">Delete</button></div>`;
+    teacherList.appendChild(div);
+  });
+  populateTeacherDropdown();
+}
+function populateTeacherDropdown(){
+  courseTeacher.innerHTML='';
+  state.teachers.forEach(t=>{ const opt=document.createElement('option'); opt.value=t.id; opt.textContent=t.name; courseTeacher.appendChild(opt); });
+}
+
+// Courses
+function addCourse(){
+  const name=courseName.value.trim(), teacherId=Number(courseTeacher.value), sClass=courseClass.value;
+  if(!name||!teacherId){alert('Enter valid course and assign a teacher'); return;}
+  state.courses.push({id:Date.now(), name, teacherId, class:sClass}); courseName.value=''; save(); renderAll(); populateGradeDropdowns();
+}
+function removeCourse(id){ if(!confirm('Delete course?')) return; state.courses=state.courses.filter(c=>c.id!==id); save(); renderAll(); populateGradeDropdowns(); }
+function renderCourses(){
+  courseList.innerHTML=state.courses.length===0?'<div style="color:var(--muted-dark)">No courses</div>':'';
+  state.courses.forEach(c=>{
+    const teacher=state.teachers.find(t=>t.id===c.teacherId);
+    const div=document.createElement('div'); div.className='tx';
+    div.innerHTML=`<div><strong>${c.name}</strong> • ${teacher?teacher.name:'Unknown'} • ${c.class}</div>
+                   <div><button style="background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted-dark);cursor:pointer" onclick="removeCourse(${c.id})">Delete</button></div>`;
+    courseList.appendChild(div);
+  });
+}
+
+// Chart
+function renderChart(){
+  const classes=schoolSystems[currentSystem];
+  const studentCounts=classes.map(c=>state.students.filter(s=>s.class===c).length);
+  const courseCounts=classes.map(c=>state.courses.filter(cu=>cu.class===c).length);
+  const teacherCounts=classes.map(c=>state.teachers.filter(t=>t.class===c).length);
+  if(studentChart&&studentChart.destroy) studentChart.destroy();
+  studentChart=new Chart(studentChartCtx,{
+    type:'bar',
+    data:{labels:classes,datasets:[
+      {label:'Students per Class',data:studentCounts,backgroundColor:'#06b6d4'},
+      {label:'Courses per Class',data:courseCounts,backgroundColor:'#10b981'},
+      {label:'Teachers per Class',data:teacherCounts,backgroundColor:'#ef4444'}
+    ]},
+    options:{scales:{y:{beginAtZero:true}}}
+  });
+}
+
+// Attendance
+loadAttendance.addEventListener('click',()=>{
+  const c=attendanceClass.value, d=attendanceDate.value;
+  if(!c||!d){alert('Select class and date'); return;}
+  const students=state.students.filter(s=>s.class===c);
+  attendanceList.innerHTML='';
+  students.forEach(s=>{
+    const div=document.createElement('div'); div.className='tx';
+    const present=state.attendance.find(a=>a.studentId===s.id&&a.date===d);
+    div.innerHTML=`<div>${s.name}</div>
+                   <div>
+                     <button onclick="markAttendance(${s.id},'present','${d}')" style="background:${present?.status==='present'?'#10b981':'transparent'}">Present</button>
+                     <button onclick="markAttendance(${s.id},'absent','${d}')" style="background:${present?.status==='absent'?'#ef4444':'transparent'}">Absent</button>
+                   </div>`;
+    attendanceList.appendChild(div);
+  });
+});
+
+function markAttendance(studentId,status,date){
+  const index=state.attendance.findIndex(a=>a.studentId===studentId&&a.date===date);
+  if(index>=0) state.attendance[index].status=status;
+  else state.attendance.push({studentId,date,status});
+  save(); loadAttendance.click();
+}
+
+// Grades
+function populateGradeDropdowns(){
+  gradeStudent.innerHTML='<option value="">Select Student</option>';
+  gradeCourse.innerHTML='<option value="">Select Course</option>';
+  state.students.forEach(s=>{ const opt=document.createElement('option'); opt.value=s.id; opt.textContent=s.name; gradeStudent.appendChild(opt); });
+  state.courses.forEach(c=>{ const opt=document.createElement('option'); opt.value=c.id; opt.textContent=c.name; gradeCourse.appendChild(opt); });
+}
+addGradeBtn.addEventListener('click',()=>{
+  const sId=Number(gradeStudent.value), cId=Number(gradeCourse.value), score=Number(gradeScore.value);
+  if(!sId||!cId||isNaN(score)){alert('Select student, course and enter score'); return;}
+  state.grades.push({studentId:sId,courseId:cId,score}); gradeScore.value=''; save(); renderGrades();
+});
+function renderGrades(){
+  gradesList.innerHTML='';
+  if(state.grades.length===0){ gradesList.innerHTML='<div style="color:var(--muted-dark)">No grades yet</div>'; return;}
+  state.grades.forEach(g=>{
+    const student=state.students.find(s=>s.id===g.studentId);
+    const course=state.courses.find(c=>c.id===g.courseId);
+    const div=document.createElement('div'); div.className='tx';
+    div.innerHTML=`<div>${student?.name||'Unknown'} • ${course?.name||'Unknown'} • Score: ${g.score}</div>`;
+    gradesList.appendChild(div);
+  });
+}
+
+// Render all
+function renderAll(){ renderStudents(); renderTeachers(); renderCourses(); renderChart(); populateGradeDropdowns(); }
+
+// ====== Events ======
+addStudentBtn.addEventListener('click', addStudent);
+searchStudent.addEventListener('input', renderStudents);
+addTeacherBtn.addEventListener('click', addTeacher);
+addCourseBtn.addEventListener('click', addCourse);
+themeToggle.addEventListener('click',()=>document.body.classList.toggle('light'));
+systemSwitcher.addEventListener('change', e=>{ currentSystem=e.target.value; populateClassDropdowns(); });
+
+// ====== Init ======
+const analyticsClass = document.getElementById('analyticsClass');
+const loadAnalytics = document.getElementById('loadAnalytics');
+const attendanceAnalyticsList = document.getElementById('attendanceAnalyticsList');
+const attendanceChartCtx = document.getElementById('attendanceChart').getContext('2d');
+let attendanceChart;
+
+loadAnalytics.addEventListener('click', () => {
+  const c = analyticsClass.value;
+  if(!c){ alert('Select a class'); return; }
+
+  const students = state.students.filter(s => s.class === c);
+  attendanceAnalyticsList.innerHTML = '';
+
+  const labels = [];
+  const percentages = [];
+
+  students.forEach(s => {
+    const records = state.attendance.filter(a => a.studentId === s.id);
+    const total = records.length;
+    const presentCount = records.filter(a => a.status === 'present').length;
+    const percent = total ? Math.round((presentCount / total) * 100) : 0;
+
+    const div = document.createElement('div');
+    div.className = 'tx';
+    div.innerHTML = `<div>${s.name} • Attendance: ${percent}%</div>`;
+    if(percent < 75) div.style.background = 'rgba(239,68,68,0.2)'; // highlight low attendance
+    attendanceAnalyticsList.appendChild(div);
+
+    labels.push(s.name);
+    percentages.push(percent);
+  });
+
+  if(attendanceChart && attendanceChart.destroy) attendanceChart.destroy();
+  attendanceChart = new Chart(attendanceChartCtx, {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'Attendance %', data: percentages, backgroundColor: '#06b6d4' }] },
+    options: { scales: { y: { beginAtZero: true, max: 100 } } }
+  });
+});
+function renderGrades() {
+  gradesList.innerHTML = state.grades.length === 0 ? 
+    '<div style="color:var(--muted-dark)">No grades yet</div>' : '';
+    
+  state.grades.forEach((g, index) => {
+    const student = state.students.find(s => s.id === g.studentId);
+    const course = state.courses.find(c => c.id === g.courseId);
+    
+    const div = document.createElement('div');
+    div.className = 'tx';
+    div.innerHTML = `
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span><strong>${student?.name || 'Unknown'}</strong></span>
+        <span>•</span>
+        <span><strong>${course?.name || 'Unknown'}</strong></span>
+        <span>• Score:</span>
+        <input type="number" value="${g.score}" id="gradeInput${index}" />
+      </div>
+      <div style="display:flex;gap:6px;margin-top:4px">
+        <button onclick="updateGrade(${index})" class="btn" style="background:#06b6d4;padding:4px 8px;">Update</button>
+        <button onclick="deleteGrade(${index})" class="btn" style="background:#ef4444;padding:4px 8px;">Delete</button>
+      </div>
+    `;
+    gradesList.appendChild(div);
+  });
+}
+function updateGrade(index) {
+  const input = document.getElementById(`gradeInput${index}`);
+  const val = Number(input.value);
+  if (isNaN(val)) { alert('Enter a valid number'); return; }
+  state.grades[index].score = val;
+  save();
+  renderGrades();
+}
+
+function deleteGrade(index) {
+  if (!confirm('Delete this grade?')) return;
+  state.grades.splice(index, 1);
+  save();
+  renderGrades();
+}
+
+const gradesAnalyticsClass = document.getElementById('gradesAnalyticsClass');
+const loadGradesAnalytics = document.getElementById('loadGradesAnalytics');
+const gradesAnalyticsList = document.getElementById('gradesAnalyticsList');
+const gradesChartCtx = document.getElementById('gradesChart').getContext('2d');
+let gradesChart;
+
+loadGradesAnalytics.addEventListener('click', () => {
+  const c = gradesAnalyticsClass.value;
+  if(!c){ alert('Select a class'); return; }
+
+  const students = state.students.filter(s => s.class === c);
+  const courses = state.courses.filter(cou => cou.class === c);
+  gradesAnalyticsList.innerHTML = '';
+
+  const labels = [];
+  const averages = [];
+
+  courses.forEach(course => {
+    const courseGrades = state.grades.filter(g => g.courseId === course.id);
+    const classGrades = courseGrades.filter(g => students.some(s => s.id === g.studentId));
+    const totalScores = classGrades.reduce((sum, g) => sum + g.score, 0);
+    const avgScore = classGrades.length ? (totalScores / classGrades.length).toFixed(2) : 0;
+
+    const div = document.createElement('div');
+    div.className = 'tx';
+    div.innerHTML = `<div><strong>${course.name}</strong> • Average Score: ${avgScore}</div>`;
+    if(avgScore < 50) div.style.background = 'rgba(239,68,68,0.2)'; // low average highlight
+    gradesAnalyticsList.appendChild(div);
+
+    labels.push(course.name);
+    averages.push(avgScore);
+  });
+
+  if(gradesChart && gradesChart.destroy) gradesChart.destroy();
+  gradesChart = new Chart(gradesChartCtx, {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'Average Score', data: averages, backgroundColor: '#10b981' }] },
+    options: { scales: { y: { beginAtZero: true, max: 100 } } }
+  });
+});
+function refreshGradesAnalytics() {
+  const c = gradesAnalyticsClass.value;
+  if (!c) return; // no class selected, skip
+
+  const students = state.students.filter(s => s.class === c);
+  const courses = state.courses.filter(cou => cou.class === c);
+  gradesAnalyticsList.innerHTML = '';
+
+  const labels = [];
+  const averages = [];
+
+  courses.forEach(course => {
+    const courseGrades = state.grades.filter(g => g.courseId === course.id);
+    const classGrades = courseGrades.filter(g => students.some(s => s.id === g.studentId));
+    const totalScores = classGrades.reduce((sum, g) => sum + g.score, 0);
+    const avgScore = classGrades.length ? (totalScores / classGrades.length).toFixed(2) : 0;
+
+    const div = document.createElement('div');
+    div.className = 'tx';
+    div.innerHTML = `<div><strong>${course.name}</strong> • Average Score: ${avgScore}</div>`;
+    if(avgScore < 50) div.style.background = 'rgba(239,68,68,0.2)'; // low average highlight
+    gradesAnalyticsList.appendChild(div);
+
+    labels.push(course.name);
+    averages.push(avgScore);
+  });
+
+  if (gradesChart && gradesChart.destroy) gradesChart.destroy();
+  gradesChart = new Chart(gradesChartCtx, {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'Average Score', data: averages, backgroundColor: '#10b981' }] },
+    options: { scales: { y: { beginAtZero: true, max: 100 } } }
+  });
+}
+
+
+load();
+</script>
+</body>
+</html>
